@@ -25,7 +25,7 @@ Password for all: `LearnBoard2026`
 
 | Role | Email |
 |---|---|
-| Super Admin | superadmin@learnboard.test |
+| Super Admin |  |
 | Admin / Registrar | registrar@learnboard.test |
 | Instructor | instructor@learnboard.test |
 | Student | student@learnboard.test |
