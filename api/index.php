@@ -26,9 +26,11 @@ $setupPage = function (string $title, string $body): void {
 // 1. Settings that must be there
 $driver = $env('DB_CONNECTION', 'pgsql');
 $url = '';
+$urlName = '';
 foreach (['DB_URL', 'DATABASE_URL_UNPOOLED', 'POSTGRES_URL_NON_POOLING', 'DATABASE_URL', 'POSTGRES_URL'] as $name) {
     if ($env($name) !== '') {
         $url = $env($name);
+        $urlName = $name;
         // A value pasted with extras ("psql '…'", quotes, "DB_URL=…"): keep only the URL itself,
         // and hand the clean value to Laravel under DB_URL, which it reads first.
         if (preg_match('#(?:postgres(?:ql)?|mysql)://[^\s\'"`]+#i', $url, $m) && $m[0] !== $url) {
@@ -68,6 +70,10 @@ if (! in_array($driver, ['pgsql', 'mysql'], true)) {
             $missing[] = $name.($driver === 'pgsql' ? ' (or connect a Vercel Postgres database: Storage → Connect, which sets DATABASE_URL)' : '');
         }
     }
+}
+// A URL without a host (for example only the password was pasted) would fail with a confusing error
+if ($url !== '' && (string) (parse_url($url, PHP_URL_HOST) ?? '') === '') {
+    $missing[] = $urlName.' (not a connection string: it must look like postgresql://user:password@host/database?sslmode=require)';
 }
 if ($missing) {
     $setupPage('LearnBoard is not set up yet', '<p>These environment variables are missing or wrong in Vercel (Project → Settings → Environment Variables):</p><ul>'
