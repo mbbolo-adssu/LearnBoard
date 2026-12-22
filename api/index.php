@@ -73,7 +73,14 @@ if (! in_array($driver, ['pgsql', 'mysql'], true)) {
 }
 // A URL without a host (for example only the password was pasted) would fail with a confusing error
 if ($url !== '' && (string) (parse_url($url, PHP_URL_HOST) ?? '') === '') {
-    $missing[] = $urlName.' (not a connection string: it must look like postgresql://user:password@host/database?sslmode=require)';
+    // Describe the value's shape only, never its content
+    $raw = $env($urlName);
+    $shape = strlen($raw).' characters'
+        .(preg_match('#^[a-z]+://#i', $raw) ? ', starts with '.strtolower(strtok($raw, ':')).'://' : ', no postgresql:// at the start')
+        .(str_contains($raw, '@') ? ', has @' : ', no @')
+        .(str_contains($raw, '.neon.tech') ? ', has a neon.tech host' : ', no neon.tech host')
+        .(preg_match('/\s/', $raw) ? ', contains spaces or line breaks' : '');
+    $missing[] = $urlName.' (not a connection string: it must look like postgresql://user:password@host/database?sslmode=require. The saved value has '.$shape.')';
 }
 if ($missing) {
     $setupPage('LearnBoard is not set up yet', '<p>These environment variables are missing or wrong in Vercel (Project → Settings → Environment Variables):</p><ul>'
