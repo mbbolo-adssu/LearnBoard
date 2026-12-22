@@ -7,8 +7,8 @@ use App\Models\BoardItemUpdate;
 use App\Models\Lesson;
 use App\Models\Submission;
 use App\Support\FilePreview;
+use App\Support\Uploads;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 /** Every stored file is private and is only served here, after an access check (#95). */
 class FileController extends Controller
@@ -19,8 +19,8 @@ class FileController extends Controller
         $inline = $request->boolean('inline') && preg_match('/\.(pdf|png|jpe?g|gif|webp|mp3|wav|m4a|ogg|oga)$/i', $name);
 
         return $inline
-            ? Storage::disk('local')->response($path, $name, ['X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'"])
-            : Storage::disk('local')->download($path, $name, ['X-Content-Type-Options' => 'nosniff']);
+            ? Uploads::disk()->response($path, $name, ['X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'"])
+            : Uploads::disk()->download($path, $name, ['X-Content-Type-Options' => 'nosniff']);
     }
 
     /**
@@ -32,12 +32,12 @@ class FileController extends Controller
     {
         [$path, $name] = $this->resolve($request, $type, $id);
         $result = FilePreview::supports($name)
-            ? FilePreview::read(Storage::disk('local')->path($path), $name)
+            ? Uploads::withLocalCopy($path, fn (string $file) => FilePreview::read($file, $name))
             : ['mode' => 'none', 'data' => null, 'note' => FilePreview::hint($name)];
 
         return response()->view('files.preview', $result + [
             'name' => $name,
-            'size' => Storage::disk('local')->size($path),
+            'size' => Uploads::disk()->size($path),
             'inlineUrl' => route('files.download', [$type, $id, 'inline' => 1]),
             'downloadUrl' => route('files.download', [$type, $id]),
             'embed' => $request->boolean('embed'),
@@ -56,7 +56,7 @@ class FileController extends Controller
             'attachment' => $this->attachment($user, $id),
             default => abort(404),
         };
-        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        abort_unless($path && Uploads::disk()->exists($path), 404);
 
         return [$path, (string) $name];
     }

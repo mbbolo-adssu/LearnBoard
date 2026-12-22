@@ -1,5 +1,7 @@
 <?php
 
+$uploadsBucket = env('AWS_BUCKET') ?: env('AWS_S3_BUCKET') ?: env('S3_BUCKET') ?: env('BUCKET_NAME') ?: env('AWS_BUCKET_NAME');
+
 return [
 
     /*
@@ -14,6 +16,12 @@ return [
     */
 
     'default' => env('FILESYSTEM_DISK', 'local'),
+
+    /*
+    | Where uploads go (attachments, submissions, board updates, profile photos). "local" keeps them in
+    | storage/app/private; "s3" uses object storage. When unset: s3 as soon as a bucket is configured.
+    */
+    'uploads' => env('UPLOADS_DISK') ?: ($uploadsBucket ? 's3' : 'local'),
 
     /*
     |--------------------------------------------------------------------------
@@ -47,16 +55,21 @@ return [
             'report' => false,
         ],
 
+        // S3-compatible object storage (Neon object storage, Vercel Blob's S3 API, AWS S3, Cloudflare R2…).
+        // Names cover what the common integrations set. Files stay private: they are only ever served
+        // through FileController after an access check, never by a public bucket URL.
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
             'secret' => env('AWS_SECRET_ACCESS_KEY'),
-            'region' => env('AWS_DEFAULT_REGION'),
-            'bucket' => env('AWS_BUCKET'),
-            'url' => env('AWS_URL'),
-            'endpoint' => env('AWS_ENDPOINT'),
-            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw' => false,
+            'token' => env('AWS_SESSION_TOKEN'),
+            'region' => env('AWS_REGION', env('AWS_DEFAULT_REGION', 'auto')),
+            'bucket' => $uploadsBucket,
+            'endpoint' => env('AWS_ENDPOINT', env('AWS_ENDPOINT_URL_S3', env('AWS_ENDPOINT_URL'))),
+            'use_path_style_endpoint' => (bool) env('AWS_USE_PATH_STYLE_ENDPOINT', true),
+            'root' => env('UPLOADS_PREFIX', ''),
+            'visibility' => 'private',
+            'throw' => true,
             'report' => false,
         ],
 

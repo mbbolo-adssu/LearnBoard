@@ -28,7 +28,6 @@ use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -100,7 +99,7 @@ class DummyClass extends Command
         $dir = self::fileDir($course);
         $put = function (string $folder, string $name, string $bytes) use ($dir): string {
             $path = "{$dir}/{$folder}/".Str::random(24).'.'.strtolower(pathinfo($name, PATHINFO_EXTENSION));
-            Storage::disk('local')->put($path, $bytes);
+            \App\Support\Uploads::disk()->put($path, $bytes);
 
             return $path;
         };
@@ -500,7 +499,7 @@ class DummyClass extends Command
             unset($settings['dummy_data']);
             $course->forceFill(['settings' => $settings])->save();
         });
-        Storage::disk('local')->deleteDirectory(self::fileDir($course));
+        \App\Support\Uploads::disk()->deleteDirectory(self::fileDir($course));
     }
 
     private static function fileDir(Course $course): string

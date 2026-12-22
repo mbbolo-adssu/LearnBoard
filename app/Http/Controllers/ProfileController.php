@@ -7,7 +7,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -34,9 +33,9 @@ class ProfileController extends Controller
         ]);
         if ($request->hasFile('avatar')) {
             if ($user->avatar_path) {
-                Storage::disk('local')->delete($user->avatar_path);
+                \App\Support\Uploads::disk()->delete($user->avatar_path);
             }
-            $user->avatar_path = $request->file('avatar')->store('avatars', 'local');
+            $user->avatar_path = $request->file('avatar')->store('avatars', \App\Support\Uploads::diskName());
         }
         unset($data['avatar']);
         $user->fill($data);
@@ -113,8 +112,8 @@ class ProfileController extends Controller
 
     public function avatar(User $user)
     {
-        abort_unless($user->avatar_path && Storage::disk('local')->exists($user->avatar_path), 404);
+        abort_unless($user->avatar_path && \App\Support\Uploads::disk()->exists($user->avatar_path), 404);
 
-        return Storage::disk('local')->response($user->avatar_path, null, ['Cache-Control' => 'private, max-age=86400']);
+        return \App\Support\Uploads::disk()->response($user->avatar_path, null, ['Cache-Control' => 'private, max-age=86400']);
     }
 }

@@ -6,7 +6,6 @@ use App\Models\AiRequest;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -20,7 +19,7 @@ class Anonymizer
         DB::transaction(function () use ($user, $reason) {
             $oldEmail = $user->email;
             if ($user->avatar_path) {
-                Storage::disk('local')->delete($user->avatar_path);
+                \App\Support\Uploads::disk()->delete($user->avatar_path);
             }
             $user->forceFill([
                 'name' => 'Former user #'.$user->id,

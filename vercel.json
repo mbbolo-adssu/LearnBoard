@@ -1,34 +1,65 @@
 {
-  "version": 2,
-  "regions": ["sin1"],
-  "builds": [
-    { "src": "/api/index.php", "use": "vercel-php@0.9.0", "config": { "excludeFiles": "{tests/**,storage/app/private/**,storage/logs/**,node_modules/**,.git/**,docker/**,*.md}" } },
-    { "src": "/public/**", "use": "@vercel/static" }
-  ],
-  "routes": [
-    { "src": "/(css|js|img)/(.*)", "dest": "/public/$1/$2" },
-    { "src": "/(favicon\\.svg|manifest\\.webmanifest|offline\\.html)", "dest": "/public/$1" },
-    { "src": "/sw\\.js", "dest": "/public/sw.js", "headers": { "Service-Worker-Allowed": "/", "Cache-Control": "no-cache" } },
-    { "src": "/(.*)", "dest": "/api/index.php" }
-  ],
-  "crons": [
-    { "path": "/internal/cron", "schedule": "0 23 * * *" }
-  ],
-  "env": {
-    "APP_ENV": "production",
-    "APP_DEBUG": "false",
-    "DB_CONNECTION": "pgsql",
-    "APP_CONFIG_CACHE": "/tmp/config.php",
-    "APP_EVENTS_CACHE": "/tmp/events.php",
-    "APP_PACKAGES_CACHE": "/tmp/packages.php",
-    "APP_ROUTES_CACHE": "/tmp/routes.php",
-    "APP_SERVICES_CACHE": "/tmp/services.php",
-    "VIEW_COMPILED_PATH": "/tmp/storage/framework/views",
-    "LOG_CHANNEL": "stderr",
-    "SESSION_DRIVER": "database",
-    "CACHE_STORE": "database",
-    "QUEUE_CONNECTION": "sync",
-    "TRUST_PROXIES": "*",
-    "SESSION_SECURE_COOKIE": "true"
-  }
+    "version": 2,
+    "regions": [
+        "sin1"
+    ],
+    "builds": [
+        {
+            "src": "/api/index.php",
+            "use": "vercel-php@0.9.0",
+            "config": {
+                "excludeFiles": "{tests/**,storage/app/private/**,storage/logs/**,node_modules/**,.git/**,docker/**,*.md}"
+            }
+        },
+        {
+            "src": "/public/**",
+            "use": "@vercel/static"
+        }
+    ],
+    "routes": [
+        {
+            "src": "/(css|js|img)/(.*)",
+            "dest": "/public/$1/$2"
+        },
+        {
+            "src": "/(favicon\\.svg|manifest\\.webmanifest|offline\\.html)",
+            "dest": "/public/$1"
+        },
+        {
+            "src": "/sw\\.js",
+            "dest": "/public/sw.js",
+            "headers": {
+                "Service-Worker-Allowed": "/",
+                "Cache-Control": "no-cache"
+            }
+        },
+        {
+            "src": "/(.*)",
+            "dest": "/api/index.php"
+        }
+    ],
+    "crons": [
+        {
+            "path": "/internal/cron",
+            "schedule": "0 23 * * *"
+        }
+    ],
+    "env": {
+        "APP_ENV": "production",
+        "APP_DEBUG": "false",
+        "DB_CONNECTION": "pgsql",
+        "APP_CONFIG_CACHE": "/tmp/config.php",
+        "APP_EVENTS_CACHE": "/tmp/events.php",
+        "APP_PACKAGES_CACHE": "/tmp/packages.php",
+        "APP_ROUTES_CACHE": "/tmp/routes.php",
+        "APP_SERVICES_CACHE": "/tmp/services.php",
+        "VIEW_COMPILED_PATH": "/tmp/storage/framework/views",
+        "LOG_CHANNEL": "stderr",
+        "SESSION_DRIVER": "database",
+        "CACHE_STORE": "database",
+        "QUEUE_CONNECTION": "sync",
+        "TRUST_PROXIES": "*",
+        "SESSION_SECURE_COOKIE": "true",
+        "UPLOAD_MAX_KB": "4096"
+    }
 }
