@@ -28,7 +28,7 @@ class AuditLogController extends Controller
     {
         return AuditLog::with('user:id,name,email')
             ->when($request->query('action'), fn ($q, $a) => $q->where('action', $a))
-            ->when($request->query('user'), fn ($q, $u) => $q->whereHas('user', fn ($w) => $w->where('email', 'like', '%'.addcslashes($u, '%_\\').'%')))
+            ->when($request->query('user'), fn ($q, $u) => $q->whereHas('user', fn ($w) => $w->whereLike('email', '%'.addcslashes($u, '%_\\').'%')))
             ->when($request->date('from'), fn ($q, $d) => $q->where('created_at', '>=', $d->startOfDay()))
             ->when($request->date('to'), fn ($q, $d) => $q->where('created_at', '<=', $d->endOfDay()))
             ->latest('created_at');

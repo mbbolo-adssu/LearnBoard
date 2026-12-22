@@ -20,7 +20,7 @@ class UserController extends Controller
             ->when($request->query('trashed'), fn ($q) => $q->onlyTrashed())
             ->when($request->query('role'), fn ($q, $r) => $q->where('role', $r))
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
-            ->when($request->query('q'), fn ($q, $s) => $q->where(fn ($w) => $w->where('name', 'like', '%'.addcslashes($s, '%_\\').'%')->orWhere('email', 'like', '%'.addcslashes($s, '%_\\').'%')->orWhere('student_number', 'like', '%'.addcslashes($s, '%_\\').'%')))
+            ->when($request->query('q'), fn ($q, $s) => $q->where(fn ($w) => $w->whereLike('name', '%'.addcslashes($s, '%_\\').'%')->orWhereLike('email', '%'.addcslashes($s, '%_\\').'%')->orWhereLike('student_number', '%'.addcslashes($s, '%_\\').'%')))
             ->orderBy('name')->paginate(30)->withQueryString();
 
         return view('admin.users.index', ['users' => $users, 'roles' => $this->assignableRoles($request->user())]);

@@ -83,22 +83,24 @@ Sign in, accept the privacy notice, set up two-factor sign-in, then use **Settin
 
 ## Vercel (demo or pilot only)
 
-The repository includes `vercel.json` and `api/index.php` for Vercel's community PHP runtime (`vercel-php`, PHP 8.5). Know the limits first:
+The repository includes `vercel.json` and `api/index.php` for Vercel's community PHP runtime (`vercel-php`, PHP 8.5). On Vercel, LearnBoard uses **Vercel Postgres (Neon)**. The test suite also passes on Postgres 17. Know the limits first:
 
 - **Uploaded files are not kept.** Vercel's disk is read-only except `/tmp`, which is wiped. Lessons, attachments, submissions and file previews uploaded on Vercel disappear. Use Vercel for trying the app, not for a real semester.
-- **No database is included.** Create a MySQL-compatible database elsewhere, for example TiDB Cloud Serverless or Aiven for MySQL (both have free tiers). Both require TLS: set `MYSQL_ATTR_SSL_CA=/etc/pki/tls/certs/ca-bundle.crt`.
 - **Scheduled jobs run once a day** (Vercel Cron on the Hobby plan, 7:00 AM Manila) through `/internal/cron`, protected by `CRON_SECRET`. A scheduled announcement is published at the next run, not on the minute.
 
 Steps:
 
-1. **Database:** create it, note the host, port, database name, user and password.
-2. **Tables and the first admin:** run these on your computer, pointing at that database:
+1. **Project:** on vercel.com choose **Add New → Project → Import** `mbbolo-adssu/LearnBoard`, Framework preset **Other**, no build command.
+2. **Database:** in the project, **Storage → Create Database → Neon (Postgres)** and connect it to the project. This adds `DATABASE_URL` and related variables. `vercel.json` already sets `DB_CONNECTION=pgsql`.
+3. **Variables** (Settings → Environment Variables): `APP_KEY` (from `php artisan key:generate --show`), `APP_URL` (your `https://….vercel.app` address), `CRON_SECRET` (a long random string), `SESSION_ENCRYPT=true`, plus mail and Google settings if you use them.
+4. **Tables and the first admin:** on your computer, copy the database address (`DATABASE_URL_UNPOOLED` from Storage → your database → `.env.local` tab), then run:
    ```
-   DB_HOST=… DB_PORT=… DB_DATABASE=… DB_USERNAME=… DB_PASSWORD=… MYSQL_ATTR_SSL_CA=/etc/ssl/cert.pem php artisan migrate --force
-   (same variables) php artisan db:seed --class=Database\\Seeders\\ProductionSeeder --force
-   (same variables) php artisan learnboard:admin you@adssu.edu.ph --name="Your Name"
+   DB_CONNECTION=pgsql DB_URL="postgresql://…" php artisan migrate --force
+   DB_CONNECTION=pgsql DB_URL="postgresql://…" php artisan db:seed --class=Database\\Seeders\\ProductionSeeder --force
+   DB_CONNECTION=pgsql DB_URL="postgresql://…" php artisan learnboard:admin you@adssu.edu.ph --name="Your Name"
    ```
-   (`/etc/ssl/cert.pem` is the certificate bundle on a Mac.)
-3. **Project:** on vercel.com choose **Add New → Project → Import** `mbbolo-adssu/LearnBoard`, Framework preset **Other**, no build command. Or from this folder: `npx vercel` then `npx vercel --prod`.
-4. **Environment variables** (Project → Settings → Environment Variables): `APP_KEY`, `APP_URL` (your `https://….vercel.app` address), `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `MYSQL_ATTR_SSL_CA=/etc/pki/tls/certs/ca-bundle.crt`, `CRON_SECRET` (a long random string), `SESSION_ENCRYPT=true`, plus mail and Google settings if you use them. The rest is set in `vercel.json`.
-5. **Redeploy** after saving the variables. Every push to `main` on GitHub deploys again.
+5. **Redeploy** (Deployments → ⋯ → Redeploy). Every push to `main` on GitHub deploys again.
+
+If something is missing, the site shows a setup page that names it: a missing variable, a wrong `APP_KEY`, a database it can't reach, or an empty database. The `X-LearnBoard-Build` response header shows which commit is live.
+
+To use MySQL instead (TiDB Cloud, Aiven), set `DB_CONNECTION=mysql`, the `DB_*` variables and `MYSQL_ATTR_SSL_CA=/etc/pki/tls/certs/ca-bundle.crt`.

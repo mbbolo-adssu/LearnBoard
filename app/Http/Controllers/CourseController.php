@@ -22,7 +22,7 @@ class CourseController extends Controller
         $courses = $user->visibleCourses()
             ->when(in_array($status, ['active', 'archived'], true), fn ($q) => $q->where('status', $status))
             ->when($request->query('term'), fn ($q, $t) => $q->where('term_id', $t))
-            ->when($request->query('q'), fn ($q, $s) => $q->where(fn ($w) => $w->where('title', 'like', '%'.addcslashes($s, '%_\\').'%')->orWhere('code', 'like', '%'.addcslashes($s, '%_\\').'%')))
+            ->when($request->query('q'), fn ($q, $s) => $q->where(fn ($w) => $w->whereLike('title', '%'.addcslashes($s, '%_\\').'%')->orWhereLike('code', '%'.addcslashes($s, '%_\\').'%')))
             ->with('instructor:id,name', 'term:id,name', 'program:id,code')->withCount(['enrollments' => fn ($q) => $q->where('status', 'active')])
             ->orderBy('code')->paginate(24)->withQueryString();
 

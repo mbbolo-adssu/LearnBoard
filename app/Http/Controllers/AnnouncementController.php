@@ -29,7 +29,7 @@ class AnnouncementController extends Controller
         $list = (clone $base)
             ->when($courseId, fn ($q) => $q->where('course_id', $courseId))
             ->when($request->query('course') === 'school', fn ($q) => $q->whereNull('course_id'))
-            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', '%'.$search.'%')->orWhere('body', 'like', '%'.$search.'%')))
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->whereLike('title', '%'.$search.'%')->orWhereLike('body', '%'.$search.'%')))
             ->when($filter === 'unread', fn ($q) => $q->unreadBy($user))
             ->when($filter === 'pinned', fn ($q) => $q->whereNotNull('pinned_at'))
             ->when($filter === 'important', fn ($q) => $q->where('priority', 'important'))

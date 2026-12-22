@@ -379,12 +379,12 @@ class DashboardController extends Controller
         if (mb_strlen($q) >= 2) {
             $like = '%'.addcslashes($q, '%_\\').'%';
             $courseIds = $user->visibleCourses()->pluck('id');
-            $results['courses'] = Course::whereIn('id', $courseIds)->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('code', 'like', $like))->limit(10)->get();
+            $results['courses'] = Course::whereIn('id', $courseIds)->where(fn ($w) => $w->whereLike('title', $like)->orWhereLike('code', $like))->limit(10)->get();
             $results['lessons'] = Lesson::whereHas('module', fn ($m) => $m->whereIn('course_id', $courseIds))
-                ->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('body', 'like', $like))->with('module.course:id,code')->limit(15)->get();
-            $results['boards'] = $this->boardsFor($user)->where('name', 'like', $like)->limit(10)->get();
+                ->where(fn ($w) => $w->whereLike('title', $like)->orWhereLike('body', $like))->with('module.course:id,code')->limit(15)->get();
+            $results['boards'] = $this->boardsFor($user)->whereLike('name', $like)->limit(10)->get();
             if ($user->isStaff()) {
-                $results['people'] = User::where(fn ($w) => $w->where('name', 'like', $like)->orWhere('email', 'like', $like))->limit(10)->get();
+                $results['people'] = User::where(fn ($w) => $w->whereLike('name', $like)->orWhereLike('email', $like))->limit(10)->get();
             }
         }
 
