@@ -29,6 +29,13 @@ $url = '';
 foreach (['DB_URL', 'DATABASE_URL_UNPOOLED', 'POSTGRES_URL_NON_POOLING', 'DATABASE_URL', 'POSTGRES_URL'] as $name) {
     if ($env($name) !== '') {
         $url = $env($name);
+        // A value pasted with extras ("psql '…'", quotes, "DB_URL=…"): keep only the URL itself,
+        // and hand the clean value to Laravel under DB_URL, which it reads first.
+        if (preg_match('#(?:postgres(?:ql)?|mysql)://[^\s\'"`]+#i', $url, $m) && $m[0] !== $url) {
+            $url = $m[0];
+            putenv('DB_URL='.$url);
+            $_ENV['DB_URL'] = $_SERVER['DB_URL'] = $url;
+        }
         break;
     }
 }
