@@ -37,6 +37,18 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', \App\Http\Controllers\HomeController::class)->name('home');
 
+// Scheduled jobs for hosts without an always-on scheduler (Vercel Cron sends "Authorization: Bearer <CRON_SECRET>")
+Route::get('/internal/cron', function (\Illuminate\Http\Request $request) {
+    $secret = (string) config('learnboard.cron_secret');
+    abort_unless($secret !== '' && hash_equals('Bearer '.$secret, (string) $request->header('Authorization')), 404);
+    $ran = [];
+    foreach (['announcements:publish', 'automations:run', 'reminders:send'] as $command) {
+        $ran[$command] = \Illuminate\Support\Facades\Artisan::call($command);
+    }
+
+    return response()->json(['ok' => true, 'ran' => $ran]);
+})->middleware('throttle:10,1')->name('internal.cron');
+
 // Attendance QR codes link here; the code is checked before sign-in so a slow login does not make it expire
 Route::get('a/{session}/{token}', [AttendanceController::class, 'scan'])->whereNumber('session')->where('token', '[a-f0-9]{12}')->middleware('throttle:30,1')->name('attendance.scan');
 

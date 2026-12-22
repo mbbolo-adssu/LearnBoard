@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.production.example
+vendor
+storage/app/private/*
+storage/logs/*
+storage/framework/*/*
+!storage/framework/*/.gitkeep
+tests
+docker
+Dockerfile
+railway.json
+*.sql
+.git

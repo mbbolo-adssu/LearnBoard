@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // Secret for the scheduled-jobs URL (/internal/cron) when there is no always-on scheduler, e.g. on Vercel
+    'cron_secret' => env('CRON_SECRET'),
+
     'require_staff_2fa' => (bool) env('REQUIRE_STAFF_2FA', true),
     'upload_max_kb' => 20480,
     // Allowed file types for lessons, assignments, quizzes and submissions (no programs or web pages).

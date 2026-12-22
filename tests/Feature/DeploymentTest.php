@@ -52,4 +52,13 @@ class DeploymentTest extends TestCase
         $this->assertNotSame($old, User::where('email', 'it@example.edu')->value('password'));
         $this->assertSame(1, User::count());
     }
+    public function test_the_cron_url_needs_the_secret(): void
+    {
+        $this->get('/internal/cron')->assertNotFound(); // no secret configured: hidden
+        config(['learnboard.cron_secret' => 'test-secret-123']);
+        $this->get('/internal/cron')->assertNotFound();
+        $this->get('/internal/cron', ['Authorization' => 'Bearer wrong'])->assertNotFound();
+        $this->get('/internal/cron', ['Authorization' => 'Bearer test-secret-123'])->assertOk()->assertJsonPath('ok', true)
+            ->assertJsonStructure(['ran' => ['announcements:publish', 'automations:run', 'reminders:send']]);
+    }
 }

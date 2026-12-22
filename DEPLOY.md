@@ -80,3 +80,25 @@ Sign in, accept the privacy notice, set up two-factor sign-in, then use **Settin
   `docker run -d --name learnboard -p 8080:8080 --env-file .env.production -v learnboard-storage:/app/storage learnboard`,
   behind Nginx or Caddy that terminates HTTPS. Create the admin with `docker exec -it learnboard php artisan learnboard:admin …`.
 - **Without Docker** (plain PHP 8.4 hosting with SSH): run `composer install --no-dev`, point the web root at `public/`, set the variables in `.env`, run `php artisan migrate --force` and `php artisan db:seed --class=Database\\Seeders\\ProductionSeeder --force`, and add the cron entry `* * * * * cd /path/to/learnboard && php artisan schedule:run >> /dev/null 2>&1`.
+
+## Vercel (demo or pilot only)
+
+The repository includes `vercel.json` and `api/index.php` for Vercel's community PHP runtime (`vercel-php`, PHP 8.5). Know the limits first:
+
+- **Uploaded files are not kept.** Vercel's disk is read-only except `/tmp`, which is wiped. Lessons, attachments, submissions and file previews uploaded on Vercel disappear. Use Vercel for trying the app, not for a real semester.
+- **No database is included.** Create a MySQL-compatible database elsewhere, for example TiDB Cloud Serverless or Aiven for MySQL (both have free tiers). Both require TLS: set `MYSQL_ATTR_SSL_CA=/etc/pki/tls/certs/ca-bundle.crt`.
+- **Scheduled jobs run once a day** (Vercel Cron on the Hobby plan, 7:00 AM Manila) through `/internal/cron`, protected by `CRON_SECRET`. A scheduled announcement is published at the next run, not on the minute.
+
+Steps:
+
+1. **Database:** create it, note the host, port, database name, user and password.
+2. **Tables and the first admin:** run these on your computer, pointing at that database:
+   ```
+   DB_HOST=… DB_PORT=… DB_DATABASE=… DB_USERNAME=… DB_PASSWORD=… MYSQL_ATTR_SSL_CA=/etc/ssl/cert.pem php artisan migrate --force
+   (same variables) php artisan db:seed --class=Database\\Seeders\\ProductionSeeder --force
+   (same variables) php artisan learnboard:admin you@adssu.edu.ph --name="Your Name"
+   ```
+   (`/etc/ssl/cert.pem` is the certificate bundle on a Mac.)
+3. **Project:** on vercel.com choose **Add New → Project → Import** `mbbolo-adssu/LearnBoard`, Framework preset **Other**, no build command. Or from this folder: `npx vercel` then `npx vercel --prod`.
+4. **Environment variables** (Project → Settings → Environment Variables): `APP_KEY`, `APP_URL` (your `https://….vercel.app` address), `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `MYSQL_ATTR_SSL_CA=/etc/pki/tls/certs/ca-bundle.crt`, `CRON_SECRET` (a long random string), `SESSION_ENCRYPT=true`, plus mail and Google settings if you use them. The rest is set in `vercel.json`.
+5. **Redeploy** after saving the variables. Every push to `main` on GitHub deploys again.
