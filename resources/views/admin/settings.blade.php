@@ -11,6 +11,16 @@
                 </div>
                 <div class="field"><label class="check"><input type="checkbox" name="allow_registration" value="1" @checked($values['allow_registration'] === '1')> Let students create their own accounts</label></div>
                 <p class="small muted">Mail, timezone, storage and database settings are in the server's <code>.env</code> file.</p></div>
+            <div class="card" id="two-step"><h2>Two-step verification</h2>
+                <p class="small muted">People in the roles you tick must enter a code from an authenticator app each time they sign in, and set it up before they can continue. Anyone else can still turn it on for themselves in their profile.</p>
+                <fieldset class="field"><legend>Require it for</legend>
+                    @foreach (\App\Models\User::ROLES as $role => $label)
+                        @php($c = $tfaCounts[$role] ?? null)
+                        <label class="check"><input type="checkbox" name="tfa_roles[]" value="{{ $role }}" @checked(in_array($role, $values['tfa_roles'], true))>
+                            {{ $label }} <span class="small muted">· {{ (int) ($c->on_count ?? 0) }} of {{ (int) ($c->total ?? 0) }} have it on</span></label>
+                    @endforeach
+                </fieldset>
+                <p class="small muted">Turning it off for a role does not remove anyone's existing setup; people can then switch it off in their profile. To clear it for one person who lost their phone, open them in <a href="{{ route('admin.users.index') }}">Users</a>. Every change is recorded in the audit log.</p></div>
             <div class="card"><h2>Grading scale</h2>
                 <div class="field"><label for="scale">One letter per line, with the minimum percent</label><textarea id="scale" name="scale" rows="10">{{ $values['scale'] }}</textarea>
                     <div class="hint">The first label is the highest grade. The default is the college's grading system (Sec. 84): 1.00 for 98–100 down to 3.00 for 75–76, 4.00 conditional (73–74) and 5.00 failure (below 73).</div>

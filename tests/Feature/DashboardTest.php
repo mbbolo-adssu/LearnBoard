@@ -39,7 +39,7 @@ class DashboardTest extends TestCase
     {
         $this->as('registrar@learnboard.test')->assertSee('Needs attention')->assertSee('1 open data privacy request')
             ->assertSee('Active courses')->assertDontSee('Grading queue')->assertDontSee('Emails are not being sent');
-        $this->as('superadmin@learnboard.test')->assertSee('Two-factor sign-in is not required for staff');
+        $this->as('superadmin@learnboard.test')->assertSee('Two-step verification is not required for Super Admin, Admin / Registrar, Instructor');
     }
 
     public function test_parent_dashboard(): void

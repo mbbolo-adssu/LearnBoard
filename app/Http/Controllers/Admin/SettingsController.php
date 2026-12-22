@@ -49,7 +49,9 @@ class SettingsController extends Controller
                 'ret_audit' => Setting::get('privacy.retention_audit_years', '5'),
                 'ret_inactive' => Setting::get('privacy.retention_inactive_years', '0'),
                 'response_days' => Setting::get('privacy.response_days', '15'),
+                'tfa_roles' => User::twoFactorRoles(),
             ],
+            'tfaCounts' => User::query()->where('status', 'active')->selectRaw('role, count(*) as total, sum(case when two_factor_confirmed_at is not null then 1 else 0 end) as on_count')->groupBy('role')->get()->keyBy('role'),
             'models' => ['claude-opus-5-5' => 'Claude Opus 5.5 (default, most capable)', 'claude-sonnet-5-5' => 'Claude Sonnet 5.5 (faster, lower cost)', 'claude-haiku-5-5' => 'Claude Haiku 5.5 (fastest, lowest cost)'],
         ]);
     }
@@ -80,9 +82,17 @@ class SettingsController extends Controller
             'ret_audit' => ['required', 'integer', 'min:1', 'max:50'],
             'ret_inactive' => ['required', 'integer', 'min:0', 'max:50'],
             'response_days' => ['required', 'integer', 'min:1', 'max:90'],
+            'tfa_roles' => ['nullable', 'array'],
+            'tfa_roles.*' => [Rule::in(array_keys(User::ROLES))],
         ], ['scale.regex' => 'Write one grade per line, like “A:93” or “1.00:97”.']);
 
         Setting::put('school.name', $data['school_name']);
+        $tfaBefore = User::twoFactorRoles();
+        $tfaAfter = array_values(array_intersect(array_keys(User::ROLES), $data['tfa_roles'] ?? []));
+        if ($tfaAfter !== $tfaBefore) {
+            Setting::put('security.2fa_roles', implode(',', $tfaAfter));
+            AuditLog::record('security.2fa_policy_changed', null, ['from' => $tfaBefore, 'to' => $tfaAfter]);
+        }
         Setting::put('auth.allow_registration', $request->boolean('allow_registration') ? '1' : '0');
         Setting::put('grading.scale', trim($data['scale']));
         Setting::put('grading.passing_percent', (string) (float) $data['passing_percent']);

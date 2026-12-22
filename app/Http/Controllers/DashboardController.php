@@ -202,8 +202,9 @@ class DashboardController extends Controller
             if (in_array(config('mail.default'), ['log', 'array'], true)) {
                 $add('warn', 'Emails are not being sent (mail is set to “'.config('mail.default').'”). Invites, password resets and verification links will not arrive.', $settings, 'How to fix');
             }
-            if (! config('learnboard.require_staff_2fa')) {
-                $add('warn', 'Two-factor sign-in is not required for staff', $settings, 'Review');
+            $notRequired = array_diff(['super_admin', 'admin', 'instructor'], User::twoFactorRoles());
+            if ($notRequired) {
+                $add('warn', 'Two-step verification is not required for '.implode(', ', array_map(fn ($r) => User::ROLES[$r], $notRequired)), $settings, 'Review');
             }
             if (Setting::get('ai.enabled', '0') === '1' && ! (Setting::get('ai.api_key') ?: config('learnboard.ai.api_key'))) {
                 $add('warn', 'AI is turned on but no API key is saved', $settings, 'Add key');

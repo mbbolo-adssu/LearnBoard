@@ -60,9 +60,20 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isParent(): bool { return $this->role === 'parent'; }
     public function isStaff(): bool { return in_array($this->role, ['super_admin', 'admin', 'instructor'], true); }
 
+    /** Roles that must use two-step verification: chosen by a super admin in System settings. */
+    public static function twoFactorRoles(): array
+    {
+        $saved = Setting::get('security.2fa_roles');
+        if ($saved === null) { // never chosen: the server default (REQUIRE_STAFF_2FA)
+            return config('learnboard.require_staff_2fa') ? ['super_admin', 'admin', 'instructor'] : [];
+        }
+
+        return array_values(array_intersect(array_keys(self::ROLES), explode(',', $saved)));
+    }
+
     public function requiresTwoFactor(): bool
     {
-        return $this->isStaff() && config('learnboard.require_staff_2fa');
+        return in_array($this->role, self::twoFactorRoles(), true);
     }
 
     public function hasTwoFactor(): bool
