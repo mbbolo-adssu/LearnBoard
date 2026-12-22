@@ -32,6 +32,17 @@ foreach (['DB_URL', 'DATABASE_URL_UNPOOLED', 'POSTGRES_URL_NON_POOLING', 'DATABA
         break;
     }
 }
+// Neon finds the database from the host name (TLS SNI). Older libpq builds, like the one in Vercel's
+// PHP runtime, do not send it, and Neon refuses the connection. Neon's fallback for any client:
+// pass the endpoint id as a connection option. libpq reads PGOPTIONS from the environment, so this
+// covers both the check below and Laravel's own connections.
+if ($driver === 'pgsql' && $env('PGOPTIONS') === '') {
+    $host = $url !== '' ? (string) (parse_url($url, PHP_URL_HOST) ?? '') : $env('DB_HOST');
+    if (str_ends_with($host, '.neon.tech')) {
+        putenv('PGOPTIONS=endpoint='.preg_replace('/-pooler$/', '', explode('.', $host)[0]));
+    }
+}
+
 $missing = [];
 foreach (['APP_KEY', 'APP_URL'] as $name) {
     if ($env($name) === '') {
@@ -100,10 +111,13 @@ if (! file_exists('/tmp/lb-db-ok')) {
             stripos($m, 'ssl') !== false || stripos($m, 'secure transport') !== false => 'The server requires an encrypted connection (for MySQL set MYSQL_ATTR_SSL_CA=/etc/pki/tls/certs/ca-bundle.crt; for Postgres use sslmode=require).',
             str_contains($m, 'getaddrinfo') || str_contains($m, 'Name or service') || str_contains($m, 'could not translate host') => 'The database host cannot be found. Check the host name.',
             str_contains($m, 'timed out') || str_contains($m, 'Connection refused') || str_contains($m, 'timeout expired') => 'The server did not answer. Check the host and port, and that the database accepts connections from anywhere, since Vercel has no fixed address.',
-            str_contains($m, 'could not find driver') => 'PHP has no driver for this database on the server.',
+            stripos($m, 'endpoint') !== false || str_contains($m, 'SNI') => 'Neon could not tell which database is meant (endpoint id). Use the connection string from the Neon integration unchanged.',
+            str_contains($m, 'could not find driver') =>'PHP has no driver for this database on the server.',
             default => 'Check the database settings.',
         };
-        $problem = ['Cannot connect to the database', $hint.' (error '.htmlspecialchars($code).')'];
+        // The server's reason, without host names, addresses or anything after "user"
+        $why = preg_replace(['/^SQLSTATE\[\w+\] \[\d+\] /', '/connection to server at "[^"]*" \([^)]*\), port \d+ failed: /', '/for user .*/'], '', strtok($m, "\n"));
+        $problem = ['Cannot connect to the database', $hint.' (error '.htmlspecialchars($code).')</p><p><small>Reason given: '.htmlspecialchars(mb_substr(trim((string) $why), 0, 200)).'</small>'];
         error_log('LearnBoard database check failed: '.$m);
     }
     if ($problem) {
