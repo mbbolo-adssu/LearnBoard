@@ -16,6 +16,14 @@ foreach (['APP_KEY', 'APP_URL', 'DB_HOST', 'DB_DATABASE', 'DB_USERNAME', 'DB_PAS
 if ((getenv('DB_CONNECTION') ?: ($_ENV['DB_CONNECTION'] ?? $_SERVER['DB_CONNECTION'] ?? '')) !== 'mysql') {
     $missing[] = 'DB_CONNECTION (set it to mysql)';
 }
+// Which commit is live (Vercel exposes it), to tell whether a fix has been deployed yet
+header('X-LearnBoard-Build: '.substr((string) (getenv('VERCEL_GIT_COMMIT_SHA') ?: 'local'), 0, 7));
+
+// APP_KEY must be "base64:" followed by 32 random bytes, as `php artisan key:generate --show` prints it
+$key = trim((string) (getenv('APP_KEY') ?: ($_ENV['APP_KEY'] ?? $_SERVER['APP_KEY'] ?? '')));
+if ($key !== '' && ! (str_starts_with($key, 'base64:') && strlen((string) base64_decode(substr($key, 7), true)) === 32) && strlen($key) !== 32) {
+    $missing[] = 'APP_KEY (has the wrong format: it must look like base64:… with the whole value, including "base64:", and no quotes or spaces)';
+}
 if ($missing) {
     http_response_code(503);
     header('Content-Type: text/html; charset=utf-8');
@@ -23,7 +31,7 @@ if ($missing) {
     $list = implode('', array_map(fn ($m) => '<li><code>'.htmlspecialchars($m).'</code></li>', $missing));
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LearnBoard setup</title>'
         .'<style>body{font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;color:#14211A}h1{color:#0B5D1E}code{background:#EDF2EE;padding:.1rem .3rem;border-radius:4px}</style></head><body>'
-        .'<h1>LearnBoard is not set up yet</h1><p>These environment variables are missing in Vercel (Project → Settings → Environment Variables):</p><ul>'.$list.'</ul>'
+        .'<h1>LearnBoard is not set up yet</h1><p>These environment variables are missing or wrong in Vercel (Project → Settings → Environment Variables):</p><ul>'.$list.'</ul>'
         .'<p>Add them, then redeploy (Deployments → ⋯ → Redeploy). See <strong>DEPLOY.md → Vercel</strong> in the repository.</p></body></html>';
 
     return;
