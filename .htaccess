@@ -1,0 +1,15 @@
+# LearnBoard under XAMPP: only the public/ folder may be served.
+# Everything else (.env, storage, logs, uploads, vendor) must never be reachable from the web,
+# so every request outside public/ is sent there (where Laravel answers 404 for anything that is not a page).
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /LearnBoard/
+    RewriteRule ^(.*)$ public/$1 [R=302,L]
+</IfModule>
+
+# Without mod_rewrite, refuse everything rather than list the project files
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
+
+Options -Indexes

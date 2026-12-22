@@ -1,0 +1,37 @@
+# Dependencies
+/vendor
+/node_modules
+
+# Secrets and local settings
+.env
+.env.backup
+.env.production
+*.key
+*.pem
+
+# Data, uploads, backups and logs (personal data under RA 10173 never goes into Git)
+/storage/app/private/*
+!/storage/app/private/.gitkeep
+/storage/app/public/*
+!/storage/app/public/.gitkeep
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/testing/*
+/storage/framework/views/*
+!/storage/framework/*/.gitkeep
+/storage/*.key
+/bootstrap/cache/*.php
+/public/storage
+/database/*.sqlite*
+*.sql
+*.sql.gz
+
+# Tooling and OS
+.phpunit.result.cache
+/.phpunit.cache
+.DS_Store
+.idea
+.vscode
+*.log

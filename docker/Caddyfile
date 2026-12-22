@@ -1,0 +1,13 @@
+# FrankenPHP (Caddy) for LearnBoard. HTTPS is handled by the host's proxy (Railway, Render) or by a front server.
+{
+	frankenphp
+	auto_https off
+	admin off
+}
+
+{$SERVER_NAME::8080} {
+	root * /app/public
+	encode zstd br gzip
+	header -Server
+	php_server
+}

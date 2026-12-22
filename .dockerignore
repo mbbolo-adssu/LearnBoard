@@ -1,0 +1,19 @@
+# Never ship local data, secrets or backups in the image
+.env
+.env.*
+!.env.production.example
+vendor
+node_modules
+storage/app/private/*
+storage/app/public/*
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+bootstrap/cache/*.php
+database/*.sqlite
+public/storage
+tests
+.phpunit.result.cache
+.git
+*.log
